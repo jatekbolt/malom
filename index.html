@@ -27,6 +27,9 @@
     padding-top: env(safe-area-inset-top, 0px);
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
+  :root[data-contrast="high"] {
+    --grid: #6F8BA8; --muted: #34414E; --edge: #7C8DA0; --text: #0E1620; --ink-x: #0033A0;
+  }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --desk: #0F151D; --paper: #18212D; --table: #1A222D; --ink-x: #86A9FF; --text: #E2E8F0; --muted: #9AA8B8; --edge: #2A3647;
@@ -37,6 +40,13 @@
     --desk: #0F151D; --paper: #18212D; --table: #1A222D; --ink-x: #86A9FF; --text: #E2E8F0; --muted: #9AA8B8; --edge: #2A3647;
     color-scheme: dark;
   }
+  @media (prefers-color-scheme: dark) {
+    :root[data-contrast="high"]:not([data-theme="light"]) { --grid: #6A84A3; --muted: #D2DBE5; --edge: #6A7C92; --text: #FFFFFF; --ink-x: #A8C2FF; }
+  }
+  :root[data-contrast="high"][data-theme="dark"] { --grid: #6A84A3; --muted: #D2DBE5; --edge: #6A7C92; --text: #FFFFFF; --ink-x: #A8C2FF; }
+  :root[data-contrast="high"] *:focus-visible { outline-width: 3px !important; }
+  :root[data-contrast="high"] .lang-btn[aria-pressed="true"] { border-width: 2.5px; }
+  
   *, *::before, *::after { box-sizing: inherit; }
   [hidden] { display: none !important; }
   html { scroll-padding-top: env(safe-area-inset-top, 0px); }
@@ -58,7 +68,8 @@
   .intro { grid-area: intro; }
   .home { display: inline-block; margin: 0 0 .7rem; font-size: .9rem; color: var(--ink-x); text-underline-offset: 3px; }
   .home:focus-visible { outline: 2px solid var(--ink-x); outline-offset: 2px; border-radius: 4px; }
-  .lang { display: flex; gap: .35rem; margin: 0 0 .9rem; }
+  .pills { display: flex; flex-wrap: wrap; gap: .5rem 1.1rem; margin: 0 0 .9rem; }
+  .lang { display: flex; gap: .35rem; margin: 0; }
   .lang-btn {
     font: .85rem var(--sans); padding: .25rem .7rem; border-radius: 999px; cursor: pointer;
     border: 1.5px solid var(--edge); background: var(--paper); color: var(--muted);
@@ -116,7 +127,16 @@
   .sel2 { fill: none; stroke: var(--line); stroke-width: 2; }
   .rem { fill: none; stroke: #fff; stroke-width: 5; stroke-dasharray: 10 7; animation: spin 2.4s linear infinite; transform-box: fill-box; transform-origin: center; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .lastmark { fill: none; stroke: rgba(255,255,255,.75); stroke-width: 3; }
+  .lastmark { fill: none; stroke: #fff; stroke-width: 5; }
+  .lastmark2 { fill: none; stroke: var(--line); stroke-width: 2; }
+  .lasttrail { stroke: rgba(22,19,16,.6); stroke-width: 6; stroke-dasharray: 1 12; stroke-linecap: round; }
+  .lastfrom { fill: rgba(255,255,255,.35); stroke: var(--line); stroke-width: 2.5; stroke-dasharray: 6 5; }
+  .lastgone circle { fill: rgba(255,255,255,.3); stroke: #8B1A1A; stroke-width: 2.5; stroke-dasharray: 5 4; }
+  .lastgone path { stroke: #8B1A1A; stroke-width: 5; stroke-linecap: round; }
+  :root[data-contrast="high"] .lastmark { stroke-width: 8; }
+  :root[data-contrast="high"] .lastmark2 { stroke-width: 3; }
+  :root[data-contrast="high"] .lastgone circle, :root[data-contrast="high"] .lastgone path { stroke: #000; }
+  :root[data-contrast="high"] .score .chip { width: 1.35rem; height: 1.35rem; color: #fff; font: 700 .85rem/1.35rem var(--sans); text-align: center; }
   .millline { stroke: rgba(255,255,255,.75); stroke-width: 18; stroke-linecap: round; }
   .piece.drop { animation: drop .22s ease-out; transform-box: fill-box; transform-origin: center; }
   @keyframes drop { from { transform: translateY(-14px) scale(1.08); opacity: .4; } to { transform: none; opacity: 1; } }
@@ -157,14 +177,30 @@
   @media (prefers-reduced-motion: reduce) { .rem, .piece.drop { animation: none; } }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script>
+  try {
+    var th = localStorage.getItem("amoba-theme"); if (th === "light" || th === "dark") document.documentElement.setAttribute("data-theme", th);
+    if (localStorage.getItem("amoba-contrast") === "high") document.documentElement.setAttribute("data-contrast", "high");
+  } catch (e) {}
+</script>
 </head>
 <body>
 <main class="layout">
   <header class="intro">
     <a class="home" href="/" data-i18n="allGames"></a>
-    <div class="lang" role="group" aria-label="Language / Nyelv">
-      <button type="button" class="lang-btn" data-lang="hu" lang="hu">Magyar</button>
-      <button type="button" class="lang-btn" data-lang="en" lang="en">English</button>
+    <div class="pills">
+      <div class="lang" role="group" aria-label="Language / Nyelv">
+        <button type="button" class="lang-btn" data-lang="hu" lang="hu">Magyar</button>
+        <button type="button" class="lang-btn" data-lang="en" lang="en">English</button>
+      </div>
+      <div class="lang" role="group" data-i18n-aria="themeAria">
+        <button type="button" class="lang-btn theme-btn" data-theme-choice="auto" data-i18n="themeAuto"></button>
+        <button type="button" class="lang-btn theme-btn" data-theme-choice="light" data-i18n="themeLight"></button>
+        <button type="button" class="lang-btn theme-btn" data-theme-choice="dark" data-i18n="themeDark"></button>
+      </div>
+      <div class="lang" role="group" data-i18n-aria="contrastAria">
+        <button type="button" class="lang-btn contrast-btn" data-i18n="contrastBtn" aria-pressed="false"></button>
+      </div>
     </div>
     <h1 data-i18n="name"></h1>
     <p class="rules" data-i18n="rules"></p>
@@ -262,7 +298,7 @@
   // ---------- translations ----------
   const T = {
     en: {
-      name: "Mill", title: "Mill", allGames: "← All games",
+      name: "Mill", title: "Mill", allGames: "← All games", contrastAria: "Visibility", contrastBtn: "High-visibility mode", themeAria: "Appearance", themeAuto: "Auto", themeLight: "Light", themeDark: "Dark",
       rules: "Each player has nine pieces. Take turns placing them on the points, then move them along the lines to a free neighboring point. Three of your pieces in a line make a mill, and let you take one of the other player’s pieces. Whoever is down to two pieces, or can’t move, loses.",
       scoreAria: "Score", boardAria: "Game board", settingsAria: "Game settings",
       legendMode: "Play against", optAi: "The computer", optPvp: "Someone next to you", optOnline: "Someone online",
@@ -312,7 +348,7 @@
       shareInvite: "Let’s play Mill! Tap to join my game:"
     },
     hu: {
-      name: "Malom", title: "Malom", allGames: "← Összes játék",
+      name: "Malom", title: "Malom", allGames: "← Összes játék", contrastAria: "Láthatóság", contrastBtn: "Színtévesztő mód", themeAria: "Megjelenés", themeAuto: "Auto", themeLight: "Világos", themeDark: "Sötét",
       rules: "Mindkét játékosnak kilenc bábuja van. Felváltva leteszitek őket a pontokra, aztán a vonalak mentén egy szomszédos szabad pontra léptek velük. Ha három bábud egy vonalban áll, az malom, és levehetsz egy bábut az ellenféltől. Aki két bábura fogy, vagy nem tud lépni, veszít.",
       scoreAria: "Eredmény", boardAria: "Játéktábla", settingsAria: "Beállítások",
       legendMode: "Ellenfél", optAi: "A gép", optPvp: "Valaki melletted", optOnline: "Valaki online",
@@ -363,6 +399,7 @@
     }
   };
   let LANG = "en";
+  const HC = () => document.documentElement.getAttribute("data-contrast") === "high";
   function t(k, ...a) {
     const v = (T[LANG] && k in T[LANG]) ? T[LANG][k] : T.en[k];
     return typeof v === "function" ? v(...a) : (v == null ? "" : v);
@@ -391,7 +428,7 @@
 
   function newState(fly) {
     return { b: new Array(24).fill(0), hand: [0, 9, 9], turn: 1, remove: false, since: 0, n: 0,
-             winner: 0, draw: false, why: "", fly: !!fly, last: null, mill: null };
+             winner: 0, draw: false, why: "", fly: !!fly, last: null, mill: null, lastMove: null, lastRemoved: null };
   }
   const count = (b, p) => b.reduce((s, v) => s + (v === p ? 1 : 0), 0);
   const millAt = (b, i, p) => MILLS_OF[i].find(m => m.every(j => b[j] === p)) || null;
@@ -417,6 +454,7 @@
   const sameAct = (a, x) => a.k === x.k && a.to === x.to && a.from === x.from && a.at === x.at;
   function apply(s0, a) {
     const s = { ...s0, b: s0.b.slice(), hand: s0.hand.slice(), last: a, mill: null };
+    if (a.k === "r") s.lastRemoved = a.at; else { s.lastMove = a; s.lastRemoved = null; }
     const p = s.turn, o = 3 - p;
     s.n++;
     if (a.k === "r") {
@@ -608,13 +646,14 @@
       `<circle cy="6" r="32" fill="${c.side}"/>` +
       `<circle r="32" fill="url(#g${p})"/>` +
       `<circle r="25" fill="none" stroke="rgba(0,0,0,.1)" stroke-width="1.2"/><circle r="17" fill="none" stroke="rgba(0,0,0,.07)" stroke-width="1"/>` +
-      `<use href="#mini" x="-14" y="-15" width="28" height="28"/></g></g>`;
+      (HC() ? `<circle r="32" fill="none" stroke="#000" stroke-width="2"/>` + (p === 1 ? `<path d="M-12 -12L12 12M12 -12L-12 12" stroke="#fff" stroke-width="6.5" stroke-linecap="round"/>` : `<circle r="12" fill="none" stroke="#fff" stroke-width="6.5"/>`)
+              : `<use href="#mini" x="-14" y="-15" width="28" height="28"/>`) + `</g></g>`;
   }
   function sidePiece(p) {
     const c = COL[p];
-    return `<svg viewBox="0 0 46 22" aria-hidden="true"><path d="M2 8V14A21 6 0 0 0 44 14V8Z" fill="${c.side}"/><ellipse cx="23" cy="8" rx="21" ry="6" fill="${c.top}"/><ellipse cx="19" cy="6.5" rx="9" ry="2.2" fill="#fff" opacity=".22"/></svg>`;
+    return `<svg viewBox="0 0 46 22" aria-hidden="true"><path d="M2 8V14A21 6 0 0 0 44 14V8Z" fill="${c.side}"/><ellipse cx="23" cy="8" rx="21" ry="6" fill="${c.top}"/><ellipse cx="19" cy="6.5" rx="9" ry="2.2" fill="#fff" opacity=".22"/>${HC() ? (p === 1 ? '<path d="M18 5.5l10 5M28 5.5l-10 5" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>' : '<ellipse cx="23" cy="8" rx="5.5" ry="2.6" fill="none" stroke="#fff" stroke-width="2"/>') : ""}</svg>`;
   }
-  const topPiece = p => `<svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6" fill="${COL[p].top}"/></svg>`;
+  const topPiece = p => `<svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6" fill="${COL[p].top}"/>${HC() ? (p === 1 ? '<path d="M4.5 4.5l5 5M9.5 4.5l-5 5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>' : '<circle cx="7" cy="7" r="2.6" fill="none" stroke="#fff" stroke-width="1.6"/>') : ""}</svg>`;
 
   function renderBoard() {
     const s = cur() || newState(S.fly);
@@ -623,8 +662,18 @@
       const [a, , c] = s.mill, [x1, y1] = P(a), [x2, y2] = P(c);
       h += `<line class="millline" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
     }
+    const lm = s.lastMove;
+    if (lm && lm.k === "m") {
+      const [fx, fy] = P(lm.from), [tx, ty] = P(lm.to);
+      h += `<line class="lasttrail" x1="${fx}" y1="${fy}" x2="${tx}" y2="${ty}"/>`;
+      if (!s.b[lm.from]) h += `<circle class="lastfrom" cx="${fx}" cy="${fy}" r="26"/>`;
+    }
+    if (s.lastRemoved != null && !s.b[s.lastRemoved]) {
+      const [x, y] = P(s.lastRemoved);
+      h += `<g class="lastgone"><circle cx="${x}" cy="${y}" r="27"/><path d="M${x - 13} ${y - 13}l26 26M${x + 13} ${y - 13}l-26 26"/></g>`;
+    }
     for (let i = 0; i < 24; i++) if (s.b[i]) h += piece(i, s.b[i], i === dropAt ? "drop" : "");
-    if (s.last && s.last.k !== "r" && s.b[s.last.to]) { const [x, y] = P(s.last.to); h += `<circle class="lastmark" cx="${x}" cy="${y}" r="37"/>`; }
+    if (lm && s.b[lm.to] && lm.to !== sel) { const [x, y] = P(lm.to); h += `<circle class="lastmark2" cx="${x}" cy="${y}" r="41"/><circle class="lastmark" cx="${x}" cy="${y}" r="37"/>`; }
     if (canAct()) {
       const acts = legal(s);
       if (s.remove) acts.forEach(a => { const [x, y] = P(a.at); h += `<circle class="rem" cx="${x}" cy="${y}" r="39"/>`; });
@@ -739,7 +788,7 @@
     return {
       b: s.b.slice(), hand, turn: s.turn === 2 ? 2 : 1, remove: !!s.remove, since: Math.max(0, s.since | 0), n: Math.max(0, s.n | 0),
       winner: s.winner === 1 || s.winner === 2 ? s.winner : 0, draw: !!s.draw, why: ["few", "blocked", "draw"].includes(s.why) ? s.why : "",
-      fly: !!s.fly, last: validAct(s.last), mill: Array.isArray(s.mill) && s.mill.length === 3 && s.mill.every(isPt) ? s.mill.slice() : null
+      fly: !!s.fly, last: validAct(s.last), lastMove: validAct(s.lastMove), lastRemoved: isPt(s.lastRemoved) ? s.lastRemoved : null, mill: Array.isArray(s.mill) && s.mill.length === 3 && s.mill.every(isPt) ? s.mill.slice() : null
     };
   }
   function validG(g) {
@@ -1019,7 +1068,7 @@
   function renderUI() {
     const mode = S.mode, local = mode !== "online", s = cur();
     statusEl.textContent = statusText();
-    const chip = (el, p) => { el.style.background = p ? COL[p].top : "transparent"; };
+    const chip = (el, p) => { el.style.background = p ? COL[p].top : "transparent"; el.textContent = HC() && p ? (p === 1 ? "✕" : "○") : ""; };
     const sb = $("#scoreBlock");
     sb.hidden = false;
     if (mode === "ai") {
@@ -1116,11 +1165,11 @@
     document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
     document.querySelectorAll("[data-i18n-ph]").forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
     document.querySelectorAll("[data-i18n-aria]").forEach(el => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
-    document.querySelectorAll(".lang-btn").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === LANG)));
+    document.querySelectorAll(".lang-btn[data-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === LANG)));
     if (onNote._note) onNote.textContent = onNote._note.key ? t(onNote._note.key, ...onNote._note.args) : "";
     render();
   }
-  document.querySelectorAll(".lang-btn").forEach(b => b.addEventListener("click", () => { LANG = b.dataset.lang; lsSet(K.lang, LANG); applyLang(); }));
+  document.querySelectorAll(".lang-btn[data-lang]").forEach(b => b.addEventListener("click", () => { LANG = b.dataset.lang; lsSet(K.lang, LANG); applyLang(); }));
 
   // ---------- start ----------
   function handleHash() {
@@ -1138,11 +1187,37 @@
   window.addEventListener("hashchange", handleHash);
 
   buildBoard();
+  window.addEventListener("contrastchange", () => render());
   load();
   LANG = detectLang();
   if (!handleHash()) { if (S.mode === "online") enterOnline(); else newLocal(); }
   applyLang();
 })();
+</script>
+<script>
+  // Appearance and high-visibility mode: shared by all the games on this site.
+  (function () {
+    const root = document.documentElement;
+    function current() { const v = root.getAttribute("data-theme"); return v === "light" || v === "dark" ? v : "auto"; }
+    function mark() {
+      document.querySelectorAll(".theme-btn").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.themeChoice === current())));
+      document.querySelectorAll(".contrast-btn").forEach(b => b.setAttribute("aria-pressed", String(root.getAttribute("data-contrast") === "high")));
+    }
+    document.querySelectorAll(".theme-btn").forEach(b => b.addEventListener("click", () => {
+      const v = b.dataset.themeChoice;
+      if (v === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", v);
+      try { if (v === "auto") localStorage.removeItem("amoba-theme"); else localStorage.setItem("amoba-theme", v); } catch (e) {}
+      mark();
+    }));
+    document.querySelectorAll(".contrast-btn").forEach(b => b.addEventListener("click", () => {
+      const on = root.getAttribute("data-contrast") !== "high";
+      if (on) root.setAttribute("data-contrast", "high"); else root.removeAttribute("data-contrast");
+      try { if (on) localStorage.setItem("amoba-contrast", "high"); else localStorage.removeItem("amoba-contrast"); } catch (e) {}
+      mark();
+      window.dispatchEvent(new Event("contrastchange"));
+    }));
+    mark();
+  })();
 </script>
 </body>
 </html>
