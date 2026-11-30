@@ -123,6 +123,10 @@
   .pt .hit { fill: transparent; }
   .pt:focus-visible .hit { stroke: var(--line); stroke-width: 4; stroke-dasharray: 6 6; }
   .tgt { fill: rgba(255,255,255,.85); stroke: var(--line); stroke-width: 2; }
+  .canmove { fill: none; stroke: #fff; stroke-width: 5; stroke-dasharray: 9 7; animation: canmove 1.2s linear infinite; pointer-events: none; }
+  @keyframes canmove { to { stroke-dashoffset: -32; } }
+  @media (prefers-reduced-motion: reduce) { .canmove { animation: none; } }
+  :root[data-contrast="high"] .canmove { stroke-width: 7; }
   .sel { fill: none; stroke: #fff; stroke-width: 6; }
   .sel2 { fill: none; stroke: var(--line); stroke-width: 2; }
   .rem { fill: none; stroke: #fff; stroke-width: 5; stroke-dasharray: 10 7; animation: spin 2.4s linear infinite; transform-box: fill-box; transform-origin: center; }
@@ -452,6 +456,9 @@
       waitHost: "Waiting for the other player to open the game…", lost: "Connection lost. Reconnecting…",
       fullNote: "This game already has two players. Ask for a new invite link.",
       bye: "The other player ended the game. Ask them for a new invite link to play again.",
+      stuckPiece: "That piece is blocked: none of its neighbours along the lines is free. The pieces that can move are ringed.",
+      notThere: "It can’t go there: only along a line, to the next free point. There are no diagonal moves. The white dots show where it can go.",
+      pickFirst: "First tap the piece you want to move: the ringed ones can move.",
       copied: "Copied. Paste it into a message.", copyBlocked: "Copying was blocked. The text is selected, so copy it yourself.",
       shareInvite: "Let’s play Mill! Tap to join my game:"
     },
@@ -502,6 +509,9 @@
       waitHost: "Várjuk, hogy a másik játékos megnyissa a játékot…", lost: "Megszakadt a kapcsolat. Újracsatlakozás…",
       fullNote: "Ebben a játékban már ketten játszanak. Kérj új meghívó linket.",
       bye: "A másik játékos befejezte a játékot. Ha újra játszanátok, kérj tőle új meghívó linket.",
+      stuckPiece: "Ez a bábu be van zárva: a vonalak mentén egyik szomszédos pontja sem szabad. A gyűrűvel jelölt bábuk léphetnek.",
+      notThere: "Oda nem léphet: csak a vonal mentén, a következő szabad pontra. Átlósan nem lehet lépni. A fehér pöttyök mutatják, hová léphet.",
+      pickFirst: "Először koppints arra a bábudra, amelyikkel lépni szeretnél: a gyűrűvel jelöltek léphetnek.",
       copied: "Kimásolva. Illeszd be egy üzenetbe.", copyBlocked: "A másolás nem sikerült. A szöveg ki van jelölve, másold ki kézzel.",
       shareInvite: "Játsszunk malmot! Koppints a linkre, és csatlakozz:"
     }
@@ -785,6 +795,8 @@
     if (canAct()) {
       const acts = legal(s);
       if (s.remove) acts.forEach(a => { const [x, y] = P(a.at); h += `<circle class="rem" cx="${x}" cy="${y}" r="39"/>`; });
+      else if (flashMovable && sel == null && s.hand[s.turn] === 0)
+        [...new Set(acts.map(a => a.from))].forEach(i => { const [x, y] = P(i); h += `<circle class="canmove" cx="${x}" cy="${y}" r="40"/>`; });
       else if (sel != null) {
         const [x, y] = P(sel);
         h += `<circle class="sel" cx="${x}" cy="${y}" r="38"/><circle class="sel2" cx="${x}" cy="${y}" r="41"/>`;
@@ -813,18 +825,33 @@
   }
 
   // ---------- playing a move ----------
+  let hint = null, hintTimer = null, flashMovable = false;
+  function setHint(key, flash) {
+    hint = key; flashMovable = !!flash; render();
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => { hint = null; flashMovable = false; render(); }, 5000);
+  }
+  function clearHint() { clearTimeout(hintTimer); hint = null; flashMovable = false; }
   function clickPoint(i) {
     const s = cur();
     if (!s || !canAct()) return;
     const acts = legal(s);
     if (s.remove) { const a = acts.find(x => x.at === i); if (a) act(a); return; }
     if (s.hand[s.turn] > 0) { const a = acts.find(x => x.to === i); if (a) act(a); return; }
-    if (s.b[i] === s.turn) { if (acts.some(x => x.from === i)) { sel = sel === i ? null : i; render(); } return; }
-    if (sel != null) { const a = acts.find(x => x.from === sel && x.to === i); if (a) { act(a); return; } }
+    if (s.b[i] === s.turn) {
+      if (acts.some(x => x.from === i)) { clearHint(); sel = sel === i ? null : i; render(); }
+      else { sel = null; setHint("stuckPiece", true); }          // a blocked piece: say so, instead of doing nothing
+      return;
+    }
+    if (sel != null) {
+      const a = acts.find(x => x.from === sel && x.to === i);
+      if (a) { act(a); return; }
+      if (!s.b[i]) { setHint("notThere"); return; }               // keep the piece selected, so its targets stay visible
+    } else if (!s.b[i]) { setHint("pickFirst", true); return; }
     sel = null; render();
   }
   function act(a) {
-    sel = null;
+    sel = null; clearHint();
     dropAt = a.k === "r" ? null : a.to;
     if (S.mode === "online") { onlineAct(a); return; }
     L.hist.push(L.s);
@@ -1197,7 +1224,7 @@
   function renderUI() {
     soundWatch();
     const mode = S.mode, local = mode !== "online", s = cur();
-    statusEl.textContent = statusText();
+    statusEl.textContent = hint && canAct() ? t(hint) : statusText();
     const chip = (el, p) => { el.style.background = p ? COL[p].top : "transparent"; el.textContent = HC() && p ? (p === 1 ? "✕" : "○") : ""; };
     const sb = $("#scoreBlock");
     sb.hidden = false;
